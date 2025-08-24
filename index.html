@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8">
+  <title>Untitled</title>
+  
+
+</head>
+<body>
+<!-- partial:index.partial.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Auto Pattern Scanner — Live (All Patterns Edition)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    :root{
+      --bg:#070b12; --bg2:#0a1220; --panel:#0e1726; --panel2:#0b1321; --edge:#1e2a3c;
+      --text:#e9f1ff; --muted:#9bb0c9; --accent:#58b0ff; --good:#22d38a; --bad:#ff5f6d; --warn:#f3c045;
+      --shadow:0 18px 48px rgba(0,0,0,.45); --radius:18px;
+    }
+    body[data-theme="Neon"]{ --bg:#05070d; --bg2:#0a0f1b; --panel:#0b0f1a; --panel2:#0a0f19; --edge:#1a2130; --text:#eaf1ff; --accent:#ff5cf4; --good:#3dff9a; --bad:#ff6e6e; --warn:#ffd166 }
+    body[data-theme="Binance Dark"]{ --bg:#090b0f; --bg2:#0b0e14; --panel:#0e1118; --panel2:#0b0e14; --edge:#1a1f2b; --text:#eef1f4; --accent:#f3ba2f; --good:#20d17d; --bad:#ff6363; --warn:#f3ba2f }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:radial-gradient(1100px 800px at 15% -10%, rgba(41,135,255,.14), transparent 60%),
+                         radial-gradient(900px 700px at 90% 10%, rgba(98,255,214,.10), transparent 50%),
+                         linear-gradient(180deg, var(--bg), var(--bg2));
+         color:var(--text);font:14px/1.35 "Inter",system-ui,Segoe UI,Roboto}
+    .app{display:grid;grid-template-rows:auto 1fr; height:100vh}
+
+    .top{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--edge);
+         background:linear-gradient(180deg,rgba(14,23,38,.85),rgba(11,19,33,.85));backdrop-filter:blur(8px)}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{width:12px;height:12px;border-radius:3px;background:linear-gradient(135deg,#3fd0ff,#9f7bff);box-shadow:0 0 18px rgba(99,155,255,.6)}
+    .brand b{letter-spacing:.4px}
+
+    .controls{display:grid;grid-template-columns:130px 110px 130px 130px 160px auto; gap:10px; align-items:center; margin-left:auto}
+    input,select,button{padding:10px 12px;border-radius:12px;border:1px solid var(--edge);background:var(--panel2);color:var(--text);outline:none}
+    input:focus,select:focus{border-color:var(--accent)}
+    .btn{cursor:pointer;font-weight:700;letter-spacing:.2px;background:linear-gradient(180deg,#13233a,#0f1b2c);border:1px solid #1f2b3f}
+    .btn-accent{background:linear-gradient(180deg,#2c92ff,#1769d8);border:1px solid #1f6cd6}
+    .btn-stop{background:linear-gradient(180deg,#ff6262,#d64242);border:1px solid #c83c3c}
+    .chip{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:999px;border:1px solid var(--edge);background:#0c1627;font-weight:700}
+
+    .main{display:grid;grid-template-columns: 320px 1fr 360px; gap:14px; padding:14px}
+    .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--edge);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .left, .right{padding:14px; display:flex;flex-direction:column; gap:12px}
+    .title{font-weight:800;letter-spacing:.35px}
+    .muted{color:var(--muted)}
+    .split{height:1px;background:linear-gradient(90deg,transparent,#203048 30%,#203048 70%,transparent);margin:6px 0}
+    .list{flex:1;overflow:auto;border-radius:14px;border:1px solid var(--edge);background:linear-gradient(180deg,#0d1524,#0b1220)}
+    .item{padding:10px 12px;border-bottom:1px dashed #142236;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+    .item:hover{background:#0e1728}
+    .pill{padding:4px 8px;border-radius:999px;font-size:12px;font-weight:800}
+    .long{background:rgba(34,211,138,.12);color:#64f0b4;border:1px solid rgba(34,211,138,.3)}
+    .short{background:rgba(255,95,109,.12);color:#ff8a95;border:1px solid rgba(255,95,109,.3)}
+
+    .chart-wrap{position:relative; padding:10px}
+    #chart{height: calc(100vh - 160px)}
+    .legend{position:absolute; right:18px; top:12px; display:flex; gap:8px; flex-wrap:wrap}
+    .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;border:1px solid var(--edge);background:#0e1830}
+    .badge i{display:inline-block;width:10px;height:10px;border-radius:2px}
+    .b-entry i{background:var(--good)}
+    .b-stop i{background:var(--bad)}
+    .b-neck i{background:var(--warn)}
+
+    .pattern-grid{display:grid;grid-template-columns:1fr 1fr; gap:8px}
+    .pattern-grid label{display:flex; gap:8px; align-items:center}
+
+    @media (max-width:1200px){.main{grid-template-columns: 1fr}.controls{grid-template-columns:110px 90px 120px 120px 140px auto}.right{order:3}.left{order:2}.chart-wrap{order:1} #chart{height:60vh}}
+  </style>
+</head>
+<body data-theme="Aurora">
+  <div class="app">
+    <header class="top">
+      <div class="brand"><span class="logo"></span><b>Auto Pattern Scanner</b><span class="muted">· All Patterns</span></div>
+      <div class="controls">
+        <input id="symbol" value="BTCUSDT" placeholder="Symbol" />
+        <select id="interval">
+          <option>1m</option><option>3m</option><option selected>5m</option><option>15m</option><option>30m</option><option>1h</option><option>4h</option><option>1d</option>
+        </select>
+        <select id="theme">
+          <option>Aurora</option>
+          <option>Neon</option>
+          <option>Binance Dark</option>
+        </select>
+        <button id="btnStart" class="btn-accent">Start Live</button>
+        <button id="btnStop" class="btn-stop">Stop</button>
+        <div class="chip">Patterns: <span id="patCount" style="margin-left:6px">0</span></div>
+      </div>
+    </header>
+
+    <section class="main">
+      <aside class="left panel">
+        <div class="title">Detection Settings</div>
+        <div>
+          <label>Fractal swing window</label>
+          <input type="range" id="swingSpan" min="2" max="8" value="3">
+          <div class="muted">Bars on each side: <b id="spanVal">3</b></div>
+        </div>
+        <div>
+          <label>Match tolerance (%)</label>
+          <input type="range" id="tol" min="0.3" max="3" step="0.1" value="1.2">
+          <div class="muted">Within <b id="tolVal">1.2</b>% between peaks/valleys</div>
+        </div>
+        <div class="split"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr; gap:10px">
+          <div>
+            <label>Min bars between pivots</label>
+            <input type="number" id="minBars" value="6">
+          </div>
+          <div>
+            <label>Max bars between pivots</label>
+            <input type="number" id="maxBars" value="75">
+          </div>
+        </div>
+        <div class="split"></div>
+        <div class="title">Patterns</div>
+        <div style="display:flex; gap:10px; margin-bottom:6px">
+          <button id="btnAllOn" class="btn" style="width:auto">Select All</button>
+          <button id="btnAllOff" class="btn" style="width:auto">Clear</button>
+        </div>
+        <div class="pattern-grid">
+          <label><input type="checkbox" class="pat" value="db" checked> Double Bottom</label>
+          <label><input type="checkbox" class="pat" value="dt" checked> Double Top</label>
+          <label><input type="checkbox" class="pat" value="hs" checked> Head & Shoulders</label>
+          <label><input type="checkbox" class="pat" value="ihs" checked> Inverse H&S</label>
+          <label><input type="checkbox" class="pat" value="atr" checked> Ascending Triangle</label>
+          <label><input type="checkbox" class="pat" value="dtr" checked> Descending Triangle</label>
+          <label><input type="checkbox" class="pat" value="sym" checked> Sym. Triangle</label>
+          <label><input type="checkbox" class="pat" value="rw" checked> Rising Wedge</label>
+          <label><input type="checkbox" class="pat" value="fw" checked> Falling Wedge</label>
+          <label><input type="checkbox" class="pat" value="flag" checked> Flag</label>
+          <label><input type="checkbox" class="pat" value="pen" checked> Pennant</label>
+          <label><input type="checkbox" class="pat" value="rect" checked> Rectangle/Range</label>
+        </div>
+        <div class="split"></div>
+        <label style="display:flex; gap:8px; align-items:center"><input id="autoScan" type="checkbox" style="width:auto" checked> Auto-scan on candle close</label>
+        <label style="display:flex; gap:8px; align-items:center"><input id="playSound" type="checkbox" style="width:auto" checked> Play sound on signal</label>
+        <div class="split"></div>
+        <button id="btnScan" class="btn">Scan Now</button>
+        <button id="btnSnap" class="btn" style="margin-top:6px">Export PNG</button>
+        <div class="muted">Shortcuts: <b>S</b> = scan · <b>E</b> = export</div>
+      </aside>
+
+      <main class="panel chart-wrap">
+        <div id="chart"></div>
+        <div class="legend">
+          <div class="badge b-entry"><i></i>Entry Arrow</div>
+          <div class="badge b-stop"><i></i>Stop Arrow</div>
+          <div class="badge b-neck"><i></i>Neckline / Level</div>
+        </div>
+      </main>
+
+      <aside class="right panel">
+        <div class="title">Signals</div>
+        <div id="signals" class="list"></div>
+      </aside>
+    </section>
+  </div>
+
+<script>
+(function(){
+  const $ = (s)=>document.querySelector(s);
+  const symbolEl = $('#symbol'); const intervalEl = $('#interval'); const themeEl = $('#theme');
+  let raw = []; // {time, open, high, low, close}
+  let markers = []; let priceLines = []; let ws=null; let lastSignals=[];
+  let audioCtx=null; let volNode=null;
+
+  function beep(){
+    if(!$('#playSound').checked) return;
+    try{
+      if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); volNode = audioCtx.createGain(); volNode.gain.value = 0.06; volNode.connect(audioCtx.destination); }
+      const o = audioCtx.createOscillator(); o.type='triangle'; o.frequency.value= 980; o.connect(volNode); o.start(); setTimeout(()=>o.stop(), 120);
+    }catch(e){ /* ignore */ }
+  }
+
+  // --- Chart ---
+  const chart = LightweightCharts.createChart(document.getElementById('chart'),{
+    autoSize: true,
+    layout:{ background:{type:0, color: 'transparent'}, textColor:'#dbe9ff', fontFamily:'Inter' },
+    grid:{ vertLines:{color:'#142035'}, horzLines:{color:'#142035'} },
+    crosshair:{ mode: LightweightCharts.CrosshairMode.Normal },
+    rightPriceScale:{ borderVisible:false },
+    timeScale:{ rightOffset:6, borderVisible:false, barSpacing:10 }
+  });
+  const series = chart.addCandlestickSeries({ upColor:'#2bd08c', downColor:'#ff5f6d', borderUpColor:'#2bd08c', borderDownColor:'#ff5f6d', wickUpColor:'#2bd08c', wickDownColor:'#ff5f6d' });
+
+  function msToSec(ms){ return Math.floor(ms/1000); }
+  function secToChart(sec){ return sec; }
+
+  function setDataFromKlines(kl){
+    raw = kl.map(r=>({ time:+r[0], open:+r[1], high:+r[2], low:+r[3], close:+r[4] }));
+    series.setData(raw.map(b=>({ time:secToChart(msToSec(b.time)), open:b.open, high:b.high, low:b.low, close:b.close })));
+  }
+  function upsertBarFromStream(k){
+    const t = +k.t; const sec = msToSec(t);
+    const idx = raw.findIndex(b=>msToSec(b.time)===sec);
+    const bar = { time:t, open:+k.o, high:+k.h, low:+k.l, close:+k.c };
+    if(idx>=0){ raw[idx]=bar; } else { raw.push(bar); }
+    raw.sort((a,b)=>a.time-b.time); if(raw.length>1500) raw = raw.slice(raw.length-1500);
+    series.update({ time:secToChart(sec), open:bar.open, high:bar.high, low:bar.low, close:bar.close });
+    if(k.x && $('#autoScan').checked) scan();
+  }
+
+  function clearOverlays(){ markers=[]; series.setMarkers(markers); priceLines.forEach(pl=>series.removePriceLine(pl)); priceLines=[]; }
+  function addPriceLine(price,color,label){ const pl = series.createPriceLine({ price, color, lineWidth:1, lineStyle:LightweightCharts.LineStyle.Dotted, axisLabelVisible:true, title:label}); priceLines.push(pl); }
+  function addEntryMarker(timeSec, price, dir, kind){ markers.push({ time:secToChart(timeSec), position: dir==='LONG'? 'belowBar' : 'aboveBar', color: dir==='LONG'? '#22d38a' : '#ff5f6d', shape: dir==='LONG'? 'arrowUp' : 'arrowDown', text:`ENTRY ${dir==='LONG'?'Long':'Short'}\n${kind}` }); }
+  function addStopMarker(timeSec, price){ markers.push({ time:secToChart(timeSec), position:'aboveBar', color:'#ff5f6d', shape:'arrowDown', text:`STOP @ ${price.toFixed(2)}` }); }
+
+  function renderSignalsList(signals){
+    $('#patCount').textContent = signals.length;
+    const box = $('#signals');
+    if(!signals.length){ box.innerHTML = '<div class="item"><span class="muted">No patterns yet</span></div>'; return; }
+    box.innerHTML = signals.map(sig=>{
+      const t = new Date(sig.entryMs).toLocaleString(); const pill = sig.dir==='LONG'? 'long':'short'; const rr = Math.abs(sig.entry - sig.neck)/Math.max(1e-9, Math.abs(sig.entry - sig.stop));
+      return `<div class="item"><span class="pill ${pill}">${sig.dir}</span>
+        <div><div><strong>${sig.kind}</strong> · <span class="muted">${t}</span></div>
+        <div class="muted">Entry: ${sig.entry.toFixed(2)} · Stop: ${sig.stop.toFixed(2)} · Level: ${sig.neck.toFixed(2)} · R:R≈ ${rr.toFixed(2)}</div></div>
+        <button class="btn" style="width:auto;padding:6px 10px" onclick="window.__jump(${Math.floor(sig.entryMs/1000)})">View</button></div>`
+    }).join('');
+  }
+  window.__jump = (sec)=>{ chart.timeScale().setVisibleRange({ from:sec-60*60, to:sec+60*60 }); };
+
+  // --- Math helpers ---
+  const pctDiff=(a,b)=> Math.abs(a-b)/((a+b)/2)*100;
+  function swings(data, span){
+    const out=[]; for(let i=span;i<data.length-span;i++){
+      let isH=true, isL=true; for(let k=1;k<=span;k++){ if(!(data[i].high>data[i-k].high && data[i].high>data[i+k].high)) isH=false; if(!(data[i].low<data[i-k].low && data[i].low<data[i+k].low)) isL=false; if(!isH && !isL) break; }
+      if(isH) out.push({i,type:'H',price:data[i].high}); if(isL) out.push({i,type:'L',price:data[i].low});
+    } return out;
+  }
+  function linreg(points){ // points: [{x,y}]
+    const n=points.length; if(n<2) return {m:0,b:points[0]?.y||0};
+    let sumx=0,sumy=0,sumxy=0,sumxx=0; for(const p of points){ sumx+=p.x; sumy+=p.y; sumxy+=p.x*p.y; sumxx+=p.x*p.x; }
+    const m = (n*sumxy - sumx*sumy)/(n*sumxx - sumx*sumx + 1e-9); const b = (sumy - m*sumx)/n; return {m,b};
+  }
+  function lastN(arr,n){ return arr.slice(Math.max(0, arr.length-n)); }
+
+  // --- Pattern detection ---
+  function findDoubleBottoms(data, sw, tolPerc, minBars, maxBars){
+    if(!enabled('db')) return [];
+    const sigs=[]; const lows=sw.filter(x=>x.type==='L');
+    for(let a=0;a<lows.length-1;a++) for(let b=a+1;b<lows.length;b++){
+      const L1=lows[a], L2=lows[b]; const dist=L2.i-L1.i; if(dist<minBars||dist>maxBars) continue; if(pctDiff(L1.price,L2.price)>tolPerc) continue;
+      let neck=-Infinity; for(let i=L1.i;i<=L2.i;i++) neck=Math.max(neck, data[i].high);
+      for(let i=L2.i+1;i<data.length;i++) if(data[i].close>neck){ sigs.push({kind:'Double Bottom', dir:'LONG', entryIdx:i, entry:data[i].close, stop:Math.min(L1.price,L2.price), neck}); break; }
+    } return sigs;
+  }
+  function findDoubleTops(data, sw, tolPerc, minBars, maxBars){
+    if(!enabled('dt')) return [];
+    const sigs=[]; const highs=sw.filter(x=>x.type==='H');
+    for(let a=0;a<highs.length-1;a++) for(let b=a+1;b<highs.length;b++){
+      const H1=highs[a], H2=highs[b]; const dist=H2.i-H1.i; if(dist<minBars||dist>maxBars) continue; if(pctDiff(H1.price,H2.price)>tolPerc) continue;
+      let neck=Infinity; for(let i=H1.i;i<=H2.i;i++) neck=Math.min(neck, data[i].low);
+      for(let i=H2.i+1;i<data.length;i++) if(data[i].close<neck){ sigs.push({kind:'Double Top', dir:'SHORT', entryIdx:i, entry:data[i].close, stop:Math.max(H1.price,H2.price), neck}); break; }
+    } return sigs;
+  }
+  function findHeadAndShoulders(data, sw, tolPerc, minBars, maxBars){
+    if(!enabled('hs')&&!enabled('ihs')) return [];
+    const sigs=[]; const highs=sw.filter(s=>s.type==='H'); const lows=sw.filter(s=>s.type==='L');
+    // scan windows of swings
+    for(let i=0;i<highs.length-2;i++){
+      const H1=highs[i]; const H2=highs[i+1]; const H3=highs[i+2];
+      // find L1 between H1-H2 and L2 between H2-H3
+      const L1 = lows.find(l=>l.i>H1.i && l.i<H2.i); const L2 = lows.find(l=>l.i>H2.i && l.i<H3.i);
+      if(!L1||!L2) continue; const dist1=H2.i-H1.i, dist2=H3.i-H2.i; if(dist1<minBars||dist2<minBars||dist1>maxBars||dist2>maxBars) continue;
+      const shouldersClose = pctDiff(H1.price,H3.price) <= Math.max(tolPerc,0.8);
+      const headHigher = H2.price > Math.max(H1.price,H3.price) * (1+0.005);
+      const neck = (L1.price+L2.price)/2; // simplified
+      if(shouldersClose && headHigher && enabled('hs')){
+        // wait for breakdown under neck after H3
+        for(let j=H3.i+1;j<data.length;j++) if(data[j].close<neck){ sigs.push({kind:'Head & Shoulders', dir:'SHORT', entryIdx:j, entry:data[j].close, stop:Math.max(H1.price,H2.price,H3.price), neck}); break; }
+      }
+    }
+    // Inverse H&S: swap roles of highs/lows
+    for(let i=0;i<lows.length-2;i++){
+      const L1=lows[i]; const L2=lows[i+1]; const L3=lows[i+2];
+      const H1 = highs.find(h=>h.i>L1.i && h.i<L2.i); const H2 = highs.find(h=>h.i>L2.i && h.i<L3.i);
+      if(!H1||!H2) continue; const dist1=L2.i-L1.i, dist2=L3.i-L2.i; if(dist1<minBars||dist2<minBars||dist1>maxBars||dist2>maxBars) continue;
+      const shouldersClose = pctDiff(L1.price,L3.price) <= Math.max(tolPerc,0.8);
+      const headLower = L2.price < Math.min(L1.price,L3.price) * (1-0.005);
+      const neck = (H1.price+H2.price)/2;
+      if(shouldersClose && headLower && enabled('ihs')){
+        for(let j=L3.i+1;j<data.length;j++) if(data[j].close>neck){ sigs.push({kind:'Inverse H&S', dir:'LONG', entryIdx:j, entry:data[j].close, stop:Math.min(L1.price,L2.price,L3.price), neck}); break; }
+      }
+    }
+    return sigs;
+  }
+  function findAscendingTriangle(data, sw, tolPerc, minBars, maxBars){
+    if(!enabled('atr')) return [];
+    const sigs=[]; const highs=sw.filter(s=>s.type==='H'); const lows=sw.filter(s=>s.type==='L');
+    for(let a=0;a<highs.length-1;a++) for(let b=a+1;b<highs.length;b++){
+      const H1=highs[a], H2=highs[b]; const dist=H2.i-H1.i; if(dist<minBars||dist>maxBars) continue; if(pctDiff(H1.price,H2.price)>tolPerc) continue; // flat top
+      // rising lows under the window
+      const ls = lows.filter(l=>l.i>=H1.i && l.i<=H2.i); if(ls.length<2) continue; const lAsc = ls[0].price < ls[ls.length-1].price;
+      if(!lAsc) continue;
+      for(let i=H2.i+1;i<data.length;i++) if(data[i].close>Math.max(H1.price,H2.price)){ sigs.push({kind:'Ascending Triangle', dir:'LONG', entryIdx:i, entry:data[i].close, stop: Math.min(...ls.map(x=>x.price)), neck:Math.max(H1.price,H2.price)}); break; }
+    } return sigs;
+  }
+  function findDescendingTriangle(data, sw, tolPerc, minBars, maxBars){
+    if(!enabled('dtr')) return [];
+    const sigs=[]; const lows=sw.filter(s=>s.type==='L'); const highs=sw.filter(s=>s.type==='H');
+    for(let a=0;a<lows.length-1;a++) for(let b=a+1;b<lows.length;b++){
+      const L1=lows[a], L2=lows[b]; const dist=L2.i-L1.i; if(dist<minBars||dist>maxBars) continue; if(pctDiff(L1.price,L2.price)>tolPerc) continue; // flat bottom
+      const hs = highs.filter(h=>h.i>=L1.i && h.i<=L2.i); if(hs.length<2) continue; const hDesc = hs[0].price > hs[hs.length-1].price; if(!hDesc) continue;
+      for(let i=L2.i+1;i<data.length;i++) if(data[i].close<Math.min(L1.price,L2.price)){ sigs.push({kind:'Descending Triangle', dir:'SHORT', entryIdx:i, entry:data[i].close, stop: Math.max(...hs.map(x=>x.price)), neck:Math.min(L1.price,L2.price)}); break; }
+    } return sigs;
+  }
+  function findSymTriangle(data, sw, window=90){
+    if(!enabled('sym')) return [];
+    const sigs=[]; const highs=sw.filter(s=>s.type==='H'); const lows=sw.filter(s=>s.type==='L');
+    for(let end=30; end<data.length; end++){
+      const start=Math.max(0,end-window); const hs=highs.filter(h=>h.i>=start&&h.i<=end); const ls=lows.filter(l=>l.i>=start&&l.i<=end);
+      if(hs.length<3||ls.length<3) continue; const hDesc=hs[hs.length-3].price>hs[hs.length-2].price && hs[hs.length-2].price>hs[hs.length-1].price; const lAsc=ls[ls.length-3].price<ls[ls.length-2].price && ls[ls.length-2].price<ls[ls.length-1].price; if(!(hDesc&&lAsc)) continue;
+      const last=data[end]; const lastH=hs[hs.length-1].price; const lastL=ls[ls.length-1].price;
+      if(last.close>lastH){ sigs.push({kind:'Sym Triangle Breakout', dir:'LONG', entryIdx:end, entry:last.close, stop:lastL, neck:lastH}); }
+      else if(last.close<lastL){ sigs.push({kind:'Sym Triangle Breakdown', dir:'SHORT', entryIdx:end, entry:last.close, stop:lastH, neck:lastL}); }
+    } return sigs;
+  }
+  function findWedges(data, sw, window=90){
+    const sigs=[]; const highs=sw.filter(s=>s.type==='H'); const lows=sw.filter(s=>s.type==='L');
+    for(let end=20; end<data.length; end++){
+      const start=Math.max(0,end-window); const hs=highs.filter(h=>h.i>=start&&h.i<=end); const ls=lows.filter(l=>l.i>=start&&l.i<=end);
+      if(hs.length<3||ls.length<3) continue; const hh=lastN(hs,5).map(h=>({x:h.i,y:h.price})); const ll=lastN(ls,5).map(l=>({x:l.i,y:l.price})); const uh=linreg(hh), dl=linreg(ll);
+      // rising wedge: both slopes >0 but upper slope < lower slope (converging)
+      if(enabled('rw') && uh.m>0 && dl.m>0 && uh.m<dl.m*0.9){ const last=data[end]; const lowTL = dl.m*end + dl.b; if(last.close<lowTL){ sigs.push({kind:'Rising Wedge (breakdown)', dir:'SHORT', entryIdx:end, entry:last.close, stop: Math.max(...hh.map(p=>p.y)), neck: lowTL}); } }
+      // falling wedge: both slopes <0 but upper (hs) slope magnitude < lower slope magnitude; breakout up
+      if(enabled('fw') && uh.m<0 && dl.m<0 && Math.abs(uh.m)<Math.abs(dl.m)*0.9){ const last=data[end]; const upTL = uh.m*end + uh.b; if(last.close>upTL){ sigs.push({kind:'Falling Wedge (breakout)', dir:'LONG', entryIdx:end, entry:last.close, stop: Math.min(...ll.map(p=>p.y)), neck: upTL}); } }
+    }
+    return sigs;
+  }
+  function findFlagsAndPennants(data, sw){
+    const out=[]; if(!enabled('flag') && !enabled('pen')) return out;
+    const lookback=60; const consBars=12; const impulsePct=2.0; // rough heuristics
+    for(let end=consBars+5; end<data.length; end++){
+      const start=Math.max(0,end-lookback); const win=data.slice(start,end);
+      const base=win[0].close; const peak=Math.max(...win.map(b=>b.close)); const trough=Math.min(...win.map(b=>b.close));
+      const upImpulse = ((peak-base)/base*100) > impulsePct; const downImpulse = ((base-trough)/base*100) > impulsePct;
+      // consolidation range near end
+      const cons = data.slice(end-consBars, end); const range = Math.max(...cons.map(b=>b.high)) - Math.min(...cons.map(b=>b.low));
+      const atr = (arr)=>{ let s=0; for(let i=1;i<arr.length;i++) s+=Math.abs(arr[i].close-arr[i-1].close); return s/Math.max(1,arr.length-1); };
+      const tight = range < 2.0 * atr(cons);
+      if(!tight) continue;
+      // pennant vs flag is hard; treat both similar and label based on small triangle vs channel using swings count
+      const swCons = swings(cons, Math.min(3, Math.floor(consBars/4)));
+      const isPennant = swCons.filter(x=>x.type==='H').length>=2 && swCons.filter(x=>x.type==='L').length>=2;
+      const last = data[end];
+      if(enabled('flag') && upImpulse && last.close>Math.max(...cons.map(b=>b.high))){ out.push({kind: isPennant? 'Pennant Breakout':'Flag Breakout', dir:'LONG', entryIdx:end, entry:last.close, stop: Math.min(...cons.map(b=>b.low)), neck: Math.max(...cons.map(b=>b.high))}); }
+      if(enabled('flag') && downImpulse && last.close<Math.min(...cons.map(b=>b.low))){ out.push({kind: isPennant? 'Pennant Breakdown':'Flag Breakdown', dir:'SHORT', entryIdx:end, entry:last.close, stop: Math.max(...cons.map(b=>b.high)), neck: Math.min(...cons.map(b=>b.low))}); }
+      if(enabled('pen') && isPennant){ /* already handled with same logic */ }
+    }
+    return out;
+  }
+  function findRectangle(data){
+    if(!enabled('rect')) return [];
+    const out=[]; const window=80; for(let end=30; end<data.length; end++){
+      const start=Math.max(0,end-window); const win=data.slice(start,end);
+      const top=Math.max(...win.map(b=>b.high)); const bot=Math.min(...win.map(b=>b.low));
+      // touches: count closes near boundaries
+      const near=(p,level)=> Math.abs(p-level)/((p+level)/2)*100 < 0.5;
+      let tTouch=0,bTouch=0; for(const b of win){ if(near(b.high,top)) tTouch++; if(near(b.low,bot)) bTouch++; }
+      if(tTouch<2||bTouch<2) continue; const last=data[end];
+      if(last.close>top){ out.push({kind:'Rectangle Breakout', dir:'LONG', entryIdx:end, entry:last.close, stop:bot, neck:top}); }
+      else if(last.close<bot){ out.push({kind:'Rectangle Breakdown', dir:'SHORT', entryIdx:end, entry:last.close, stop:top, neck:bot}); }
+    } return out;
+  }
+
+  function enabled(code){ return !!document.querySelector(`.pat[value="${code}"]`)?.checked; }
+
+  function dedupSignals(sigs){
+    const seen=new Set(); const out=[]; for(const s of sigs){ const key=s.entryIdx+':'+s.kind; if(seen.has(key)) continue; seen.add(key); out.push(s); } return out;
+  }
+
+  function scan(){
+    if(!raw.length) return;
+    clearOverlays();
+    const span=+$('#swingSpan').value, tol=+$('#tol').value, minB=+$('#minBars').value, maxB=+$('#maxBars').value;
+    const sw = swings(raw, span);
+    let sigs=[];
+    sigs.push(...findDoubleBottoms(raw, sw, tol, minB, maxB));
+    sigs.push(...findDoubleTops(raw, sw, tol, minB, maxB));
+    sigs.push(...findHeadAndShoulders(raw, sw, tol, minB, maxB));
+    sigs.push(...findAscendingTriangle(raw, sw, tol, minB, maxB));
+    sigs.push(...findDescendingTriangle(raw, sw, tol, minB, maxB));
+    sigs.push(...findSymTriangle(raw, sw, 90));
+    sigs.push(...findWedges(raw, sw, 90));
+    sigs.push(...findFlagsAndPennants(raw, sw));
+    sigs.push(...findRectangle(raw));
+
+    sigs = dedupSignals(sigs).sort((a,b)=>a.entryIdx-b.entryIdx);
+
+    const toRender = sigs.map(sig=>({ ...sig, entryMs: raw[sig.entryIdx].time }));
+    for(const sig of toRender){
+      const sec = msToSec(sig.entryMs);
+      addPriceLine(sig.neck, '#f3c045', 'Level');
+      addPriceLine(sig.stop, sig.dir==='LONG'? 'rgba(255,95,109,.85)' : 'rgba(34,211,138,.35)', 'Stop');
+      addEntryMarker(sec, sig.entry, sig.dir, sig.kind);
+      addStopMarker(sec, sig.stop);
+    }
+    series.setMarkers(markers);
+    renderSignalsList(toRender);
+
+    // Play a single beep if a new signal appeared
+    if(toRender.length > lastSignals.length){ beep(); }
+    lastSignals = toRender;
+  }
+
+  // --- Data loading ---
+  async function loadInitial(symbol, interval){
+    const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=900`;
+    const res = await fetch(url); if(!res.ok) throw new Error('HTTP '+res.status);
+    const json = await res.json(); setDataFromKlines(json);
+  }
+  function startStream(symbol, interval){ stopStream(); const stream = `${symbol.toLowerCase()}@kline_${interval}`; const endpoint = `wss://stream.binance.com:9443/ws/${stream}`; ws = new WebSocket(endpoint);
+    ws.onopen = ()=> console.log('WS open');
+    ws.onmessage = (ev)=>{ try{ const msg=JSON.parse(ev.data); if(!msg.k) return; upsertBarFromStream(msg.k);}catch(e){console.error(e)} };
+    ws.onerror = (e)=> console.error('WS error',e); ws.onclose = ()=> console.log('WS closed'); }
+  function stopStream(){ if(ws){ try{ ws.close(); }catch{} ws=null; } }
+
+  // --- UI wiring ---
+  $('#btnStart').addEventListener('click', async ()=>{ const sym=symbolEl.value.trim().toUpperCase(); const intv=intervalEl.value; try{ await loadInitial(sym,intv); startStream(sym,intv); if($('#autoScan').checked) scan(); }catch(e){ alert('Failed to load Binance (CORS? symbol?). Try again.'); console.error(e); } });
+  $('#btnStop').addEventListener('click', ()=> stopStream());
+  $('#btnScan').addEventListener('click', scan);
+  $('#btnSnap').addEventListener('click', async ()=>{ const node = document.querySelector('.panel.chart-wrap'); const canvas = await html2canvas(node, {backgroundColor:getComputedStyle(document.body).getPropertyValue('--bg2'), scale:2}); const url = canvas.toDataURL('image/png'); const a=document.createElement('a'); a.href=url; a.download='pattern-snapshot.png'; a.click(); });
+  window.addEventListener('keydown', (e)=>{ if(e.key.toLowerCase()==='s') scan(); if(e.key.toLowerCase()==='e') $('#btnSnap').click(); });
+  $('#btnAllOn').addEventListener('click', ()=> document.querySelectorAll('.pat').forEach(c=>c.checked=true));
+  $('#btnAllOff').addEventListener('click', ()=> document.querySelectorAll('.pat').forEach(c=>c.checked=false));
+  themeEl.addEventListener('change', ()=>{ document.body.setAttribute('data-theme', themeEl.value); });
+
+  // boot demo
+  (async ()=>{ try{ await loadInitial('BTCUSDT','5m'); series.setMarkers([]); }catch(e){ console.warn('Initial load failed (ok offline):', e); } })();
+})();
+</script>
+</body>
+</html>
+<!-- partial -->
+  
+</body>
+</html>
